@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大学城美食地图</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700&family=ZCOOL+XiaoWei&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <button id="authBtn" class="auth-btn" type="button">登录 / 注册</button>
+    <button id="logoutBtn" class="auth-btn auth-btn--logout hidden" type="button">退出登录</button>
+
+    <header class="hero">
+      <h1>大学城美食地图</h1>
+      <div class="hero__sub">
+        <p>帮你在“附近、便宜、好吃”之间快速做决定。一张地图掌握各校周边热门餐厅、价格区间和学生真实标签。</p>
+        <div class="search-input-group" aria-label="搜索">
+          <span class="search-input-group__icon" aria-hidden="true">🔍</span>
+          <input id="mapSearchInput" type="search" placeholder="搜索店名/关键词" />
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel panel--filters" aria-label="筛选区域">
+        <h2>筛选条件</h2>
+        <button id="recommendBtn" class="btn btn--primary recommend-btn" type="button">不想选？直接推荐餐厅</button>
+        <button id="clearFiltersBtn" class="btn btn--ghost clear-filters-btn" type="button">清空筛选</button>
+        <label>
+          学校
+          <select id="schoolFilter"></select>
+        </label>
+        <label>
+          店铺
+          <select id="storeFilter"></select>
+        </label>
+        <label>
+          菜系
+          <select id="cuisineFilter"></select>
+        </label>
+        <label>
+          人均预算
+          <select id="budgetFilter">
+            <option value="all">不限</option>
+            <option value="30">30 元以内</option>
+            <option value="50">50 元以内</option>
+            <option value="80">80 元以内</option>
+          </select>
+        </label>
+        <label>
+          场景
+          <select id="sceneFilter">
+            <option value="all">不限</option>
+            <option value="solo">一个人吃</option>
+            <option value="group">同学聚餐</option>
+            <option value="date">约会</option>
+            <option value="late">夜宵</option>
+          </select>
+        </label>
+        <div class="stat" id="statBox"></div>
+      </section>
+
+      <section class="panel panel--map" aria-label="地图区域">
+        <div class="map-head">
+          <div class="map-head__left">
+            <h2>美食热力分布</h2>
+            <div class="map-tools" aria-label="地图缩放工具">
+              <button id="zoomOutBtn" class="tool-btn" type="button">-</button>
+              <input id="zoomRange" type="range" min="100" max="220" step="10" value="110" />
+              <button id="zoomInBtn" class="tool-btn" type="button">+</button>
+              <span id="zoomLabel">110%</span>
+              <span id="zoomHint" class="zoom-hint">放大到 130% 可显示店名</span>
+            </div>
+          </div>
+          <span>先点学校作为起点，再任选任意店铺查看最短路线</span>
+        </div>
+        <div id="mapViewport" class="map-viewport">
+          <div id="mapCanvas" class="map-canvas"></div>
+          <div id="danmuLayer" class="danmu-layer" aria-hidden="true"></div>
+          <aside class="map-legend map-legend--float" aria-label="热力图例">
+            <div class="map-legend__title">热力图例</div>
+            <div class="map-legend__bar"></div>
+            <div class="map-legend__labels">
+              <span>0-2 家</span>
+              <span>3-6 家</span>
+              <span>7+ 家</span>
+            </div>
+          </aside>
+        </div>
+        <div class="route-panel" aria-label="路线信息">
+          <div class="route-panel__head">路线规划</div>
+          <label>
+            出行方式
+            <select id="travelMode">
+              <option value="walk">步行</option>
+              <option value="bike">骑行（自行车）</option>
+              <option value="ebike">骑行（电动车）</option>
+              <option value="drive">驾车</option>
+            </select>
+          </label>
+          <div id="routeInfo" class="route-info">请选择学校和店铺查看路线。</div>
+        </div>
+      </section>
+
+      <section class="panel panel--list" aria-label="餐厅列表">
+        <div class="list-head">
+          <h2>推荐餐厅</h2>
+          <span id="resultCount"></span>
+        </div>
+        <div id="restaurantList" class="cards"></div>
+        <div class="feedback-panel">
+          <div class="feedback-actions">
+            <button id="likeBtn" class="btn btn--ghost" type="button">👍 赞</button>
+            <button id="dislikeBtn" class="btn btn--ghost" type="button">👎 踩</button>
+            <span id="feedbackStat"></span>
+          </div>
+          <div class="feedback-comment">
+            <input id="commentInput" maxlength="26" placeholder="一句话点评，会上地图弹幕" />
+            <button id="sendCommentBtn" class="btn btn--primary" type="button">发送</button>
+          </div>
+          <div class="quick-comments">
+            <button class="quick-comment" type="button" data-msg="排队不久，味道稳">排队不久，味道稳</button>
+            <button class="quick-comment" type="button" data-msg="性价比高，学生友好">性价比高，学生友好</button>
+            <button class="quick-comment" type="button" data-msg="夜宵很顶，下次还来">夜宵很顶，下次还来</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <template id="cardTemplate">
+      <article class="card">
+        <header>
+          <h3 class="card__name"></h3>
+          <span class="card__score"></span>
+        </header>
+        <p class="card__meta"></p>
+        <p class="card__desc"></p>
+        <div class="card__tags"></div>
+      </article>
+    </template>
+
+    <div id="recommendDeck" class="recommend-deck hidden" aria-label="推荐闪卡">
+      <div class="recommend-deck__mask"></div>
+      <div class="recommend-deck__panel">
+        <button id="closeDeckBtn" class="deck-close" type="button" aria-label="关闭">×</button>
+        <p class="recommend-deck__tip">左滑右滑切下一家，像刷闪卡一样快速决策</p>
+        <div id="deckCard" class="deck-card"></div>
+        <div class="deck-actions">
+          <button id="deckSkipBtn" class="btn btn--ghost" type="button">左滑跳过</button>
+          <button id="deckKeepBtn" class="btn btn--primary" type="button">右滑心动</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="authModal" class="auth-modal hidden" aria-label="登录弹窗">
+      <div class="auth-modal__mask"></div>
+      <div class="auth-modal__panel">
+        <button id="authCloseBtn" class="deck-close" type="button" aria-label="关闭">×</button>
+        <h3>登录美食地图</h3>
+        <p>留个昵称吧，下一次回来会更懂你的口味。</p>
+        <label>
+          昵称
+          <input id="authNickInput" type="text" maxlength="20" placeholder="例如：小饭团" />
+        </label>
+        <label>
+          学校（可选）
+          <button id="authSchoolPickerBtn" class="auth-school-picker" type="button">请选择学校</button>
+          <input id="authSchoolInput" type="hidden" />
+        </label>
+        <div class="auth-modal__actions">
+          <button id="authSkipBtn" class="btn btn--ghost" type="button">暂不登录</button>
+          <button id="authSubmitBtn" class="btn btn--primary" type="button">保存并登录</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="schoolPickerModal" class="auth-modal hidden" aria-label="学校选择弹窗">
+      <div class="auth-modal__mask"></div>
+      <div class="auth-modal__panel auth-modal__panel--compact">
+        <button id="schoolPickerCloseBtn" class="deck-close" type="button">关闭</button>
+        <h3>选择学校</h3>
+        <p>选一个更贴近你的校园路线。</p>
+        <div id="schoolPickerList" class="school-picker-list"></div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
